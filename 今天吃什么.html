@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>今天吃什么</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+  background: linear-gradient(160deg, #fff5f0 0%, #ffe8dd 30%, #fff0e8 60%, #fef5f0 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app {
+  width: 90%;
+  max-width: 460px;
+  min-height: 440px;
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+  border-radius: 32px;
+  padding: 44px 30px 40px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04), 0 12px 40px rgba(255,107,53,0.10);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: min-height 0.4s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.page {
+  width: 100%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  animation: pageIn 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.page.active { display: flex; }
+
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- 首页 ---- */
+.home-emoji {
+  font-size: 58px;
+  margin-bottom: 8px;
+  animation: bounce 2s ease-in-out infinite;
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+.home-title { font-size: 27px; font-weight: 800; color: #1d1d1f; margin-bottom: 6px; letter-spacing: -0.3px; }
+.home-sub { font-size: 13px; color: #aeaeb2; margin-bottom: 32px; }
+
+.settings-link {
+  font-size: 12px;
+  color: #aeaeb2;
+  cursor: pointer;
+  margin-bottom: 16px;
+  background: none;
+  border: none;
+  letter-spacing: 0.2px;
+  transition: color 0.2s;
+}
+.settings-link:hover { color: #86868b; }
+.settings-link .dot { color: #34c759; font-size: 8px; vertical-align: middle; margin-right: 3px; }
+
+.start-btn {
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: none;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 2px;
+  color: #fff;
+  background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+  box-shadow: 0 8px 36px rgba(255,107,53,0.35), 0 0 0 8px rgba(255,107,53,0.06);
+  transition: all 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
+  outline: none;
+}
+.start-btn:hover { transform: scale(1.05); box-shadow: 0 12px 48px rgba(255,107,53,0.45), 0 0 0 14px rgba(255,107,53,0.10); }
+.start-btn:active { transform: scale(0.96); }
+
+/* ---- 选择页 ---- */
+.page-title { font-size: 22px; font-weight: 700; color: #1d1d1f; margin-bottom: 6px; letter-spacing: -0.2px; }
+.page-desc { font-size: 13px; color: #aeaeb2; margin-bottom: 28px; }
+
+.step-indicator { display: flex; gap: 8px; margin-bottom: 22px; }
+.step-dot { width: 8px; height: 8px; border-radius: 50%; background: #e0e0e0; transition: all 0.3s ease; }
+.step-dot.done { background: #ff6b35; }
+.step-dot.current { background: #ff6b35; transform: scale(1.5); }
+
+.option-cards { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+.option-card {
+  width: 100%; padding: 16px 22px; border-radius: 16px; border: 2px solid #f0f0f0;
+  font-size: 16px; font-weight: 500; cursor: pointer; background: #fafafa; color: #3a3a3c;
+  outline: none; text-align: left; letter-spacing: 0.3px;
+  display: flex; align-items: center; gap: 12px;
+  transition: all 0.22s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.option-card:hover { background: #f3f3f5; border-color: #e0e0e0; }
+.option-card.active { background: #fff; border-color: #ff6b35; color: #ff6b35; box-shadow: 0 2px 12px rgba(255,107,53,0.12); }
+.option-card .oc-emoji { font-size: 28px; flex-shrink: 0; }
+.option-card .oc-info { flex: 1; }
+.option-card .oc-tag { font-size: 12px; color: #aeaeb2; font-weight: 400; }
+.option-card.active .oc-tag { color: #ff6b35; opacity: 0.7; }
+
+.people-row { width: 100%; display: flex; gap: 10px; margin-bottom: 22px; }
+.people-chip {
+  flex: 1; padding: 18px 6px; border-radius: 16px; border: 2px solid #f0f0f0;
+  font-size: 15px; font-weight: 600; cursor: pointer; background: #fafafa; color: #3a3a3c;
+  transition: all 0.22s ease; outline: none; text-align: center; line-height: 1.5;
+}
+.people-chip:hover { background: #f3f3f5; border-color: #e0e0e0; }
+.people-chip.active { background: #fff; border-color: #ff6b35; color: #ff6b35; box-shadow: 0 2px 12px rgba(255,107,53,0.12); }
+
+.next-btn {
+  width: 100%; padding: 15px 0; border-radius: 16px; border: none; font-size: 17px;
+  font-weight: 600; cursor: pointer; letter-spacing: 0.3px; color: #fff;
+  background: linear-gradient(135deg, #ff6b35 0%, #f05a20 100%);
+  box-shadow: 0 4px 16px rgba(255,107,53,0.30);
+  transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1); outline: none;
+}
+.next-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(255,107,53,0.38); }
+.next-btn:active { transform: scale(0.975); }
+.next-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+.back-link {
+  margin-top: 14px; font-size: 13px; color: #aeaeb2; cursor: pointer;
+  letter-spacing: 0.2px; background: none; border: none; padding: 4px 8px;
+}
+.back-link:hover { color: #86868b; }
+
+/* ---- 搜索动画 ---- */
+.search-ring {
+  width: 64px; height: 64px; border-radius: 50%;
+  border: 4px solid #ffe0d5; border-top-color: #ff6b35;
+  animation: spin 0.8s linear infinite; margin-bottom: 20px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.search-label { font-size: 16px; font-weight: 600; color: #1d1d1f; margin-bottom: 4px; }
+.search-hint { font-size: 12px; color: #aeaeb2; letter-spacing: 0.2px; }
+
+/* ---- 结果 ---- */
+.result-badge {
+  display: inline-block; padding: 6px 16px; border-radius: 20px;
+  background: #fff5f0; color: #ff6b35; font-size: 13px; font-weight: 500;
+  letter-spacing: 0.5px; margin-bottom: 24px; animation: fadeInUp 0.4s ease both;
+}
+.result-restaurant {
+  font-size: 30px; font-weight: 800; color: #1d1d1f; margin-bottom: 6px;
+  animation: resultPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); line-height: 1.2;
+  max-width: 100%; word-break: break-all;
+}
+@keyframes resultPop {
+  from { transform: scale(0.3); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+.result-type {
+  display: inline-block; padding: 4px 14px; border-radius: 20px;
+  background: #f5f5f7; color: #86868b; font-size: 13px;
+  margin-bottom: 16px; animation: fadeInUp 0.4s ease 0.15s both;
+}
+.result-info-row { display: flex; gap: 24px; margin-bottom: 6px; animation: fadeInUp 0.4s ease 0.25s both; }
+.result-info-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.result-info-value { font-size: 20px; font-weight: 700; color: #ff6b35; }
+.result-info-label { font-size: 11px; color: #aeaeb2; }
+.result-address {
+  font-size: 13px; color: #86868b; margin-bottom: 20px;
+  animation: fadeInUp 0.4s ease 0.35s both; max-width: 280px; line-height: 1.4;
+}
+.result-rating {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 14px; color: #f7931e; font-weight: 600;
+  animation: fadeInUp 0.4s ease 0.3s both; margin-bottom: 4px;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.action-btn {
+  padding: 12px 22px; border-radius: 14px; border: 2px solid #f0f0f0;
+  font-size: 14px; font-weight: 500; cursor: pointer; letter-spacing: 0.3px;
+  color: #1d1d1f; background: #fff; transition: all 0.25s ease; outline: none;
+}
+.action-btn:hover { background: #fafafa; border-color: #e0e0e0; transform: translateY(-1px); }
+.action-btn:active { transform: scale(0.97); }
+.action-btn.primary {
+  background: linear-gradient(135deg, #ff6b35 0%, #f05a20 100%);
+  color: #fff; border: none; box-shadow: 0 3px 12px rgba(255,107,53,0.25);
+}
+.action-btn.primary:hover { box-shadow: 0 5px 18px rgba(255,107,53,0.35); }
+
+/* ---- 失败/无结果 ---- */
+.fail-emoji { font-size: 48px; margin-bottom: 12px; }
+.fail-text { font-size: 15px; color: #86868b; margin-bottom: 4px; }
+.fail-sub { font-size: 12px; color: #aeaeb2; margin-bottom: 18px; }
+.fail-btn {
+  width: 100%; padding: 13px 18px; border-radius: 14px; border: 2px solid #f0f0f0;
+  font-size: 14px; font-weight: 500; cursor: pointer; background: #fff; color: #3a3a3c;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.2s ease; outline: none; margin-bottom: 8px; letter-spacing: 0.2px;
+}
+.fail-btn:hover { background: #fafafa; border-color: #e0e0e0; }
+.fail-btn:active { transform: scale(0.98); }
+
+/* ---- API Key 设置页 ---- */
+.setup-section { width: 100%; text-align: left; }
+.setup-title { font-size: 18px; font-weight: 700; color: #1d1d1f; margin-bottom: 18px; text-align: center; }
+.setup-steps { font-size: 13px; color: #636366; line-height: 1.8; margin-bottom: 16px; padding-left: 18px; }
+.setup-steps li { margin-bottom: 4px; }
+.setup-steps a { color: #ff6b35; text-decoration: none; }
+
+.key-input {
+  width: 100%; padding: 14px 16px; border-radius: 14px; border: 2px solid #e8e8ed;
+  font-size: 15px; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  outline: none; background: #fafafa; color: #1d1d1f; letter-spacing: 0.5px;
+  transition: all 0.25s ease; margin-bottom: 12px;
+}
+.key-input:focus { border-color: #ff6b35; background: #fff; box-shadow: 0 2px 12px rgba(255,107,53,0.10); }
+.key-input::placeholder { color: #c0c0c4; font-family: inherit; letter-spacing: 0; }
+
+.key-hint { font-size: 11px; color: #aeaeb2; margin-bottom: 16px; line-height: 1.5; }
+
+/* ---- 粒子 ---- */
+.sparkle { position: fixed; pointer-events: none; animation: sparkleFloat 1s ease-out forwards; font-size: 22px; z-index: 100; }
+@keyframes sparkleFloat {
+  0%   { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0) rotate(var(--rot)); }
+}
+
+/* ---- 手机 ---- */
+@media (max-width: 520px) {
+  .app { width: 94%; border-radius: 24px; padding: 32px 20px 28px; min-height: 400px; }
+  .home-emoji { font-size: 46px; }
+  .home-title { font-size: 23px; }
+  .start-btn { width: 140px; height: 140px; font-size: 19px; }
+  .page-title { font-size: 20px; }
+  .option-card { padding: 14px 16px; font-size: 15px; }
+  .option-card .oc-emoji { font-size: 24px; }
+  .people-chip { padding: 14px 4px; font-size: 13px; }
+  .next-btn { padding: 14px 0; font-size: 16px; }
+  .result-restaurant { font-size: 24px; }
+}
+@media (max-width: 375px) {
+  .app { padding: 24px 16px 20px; border-radius: 20px; }
+  .start-btn { width: 120px; height: 120px; font-size: 17px; }
+  .people-row { gap: 6px; }
+  .people-chip { padding: 12px 2px; font-size: 12px; }
+  .result-restaurant { font-size: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ====== 第1页：首页 ====== -->
+  <div class="page page-1 active" id="page1">
+    <div class="home-emoji">🍽️</div>
+    <div class="home-title">今天吃什么</div>
+    <div class="home-sub">GPS定位 · 搜索周边真实餐厅 · 帮你做决定</div>
+    <button class="start-btn" onclick="goToPage(2)">开<br>始</button>
+  </div>
+
+  <!-- ====== 第2页：选餐类 ====== -->
+  <div class="page page-2" id="page2">
+    <div class="step-indicator">
+      <span class="step-dot current" id="d1a"></span>
+      <span class="step-dot" id="d2a"></span>
+      <span class="step-dot" id="d3a"></span>
+    </div>
+    <div class="page-title">想吃哪一顿？</div>
+    <div class="page-desc">选好餐类，搜索附近的对应餐厅</div>
+    <div class="option-cards">
+      <button class="option-card" onclick="selectMeal('breakfast', this)">
+        <span class="oc-emoji">🌅</span>
+        <span class="oc-info">早餐<span class="oc-tag">搜咖啡厅 · 面包房 · 早餐店</span></span>
+      </button>
+      <button class="option-card" onclick="selectMeal('lunch', this)">
+        <span class="oc-emoji">☀️</span>
+        <span class="oc-info">午餐<span class="oc-tag">搜餐厅 · 快餐 · 面馆</span></span>
+      </button>
+      <button class="option-card" onclick="selectMeal('dinner', this)">
+        <span class="oc-emoji">🌙</span>
+        <span class="oc-info">晚餐<span class="oc-tag">搜周边所有美食餐厅</span></span>
+      </button>
+    </div>
+    <button class="next-btn" id="mealNext" disabled onclick="goToPage(3)">下一步</button>
+    <button class="back-link" onclick="goToPage(1)">← 返回</button>
+  </div>
+
+  <!-- ====== 第3页：选人数 ====== -->
+  <div class="page page-3" id="page3">
+    <div class="step-indicator">
+      <span class="step-dot done" id="d1b"></span>
+      <span class="step-dot current" id="d2b"></span>
+      <span class="step-dot" id="d3b"></span>
+    </div>
+    <div class="page-title">几个人吃？</div>
+    <div class="page-desc">选好人数，GPS定位帮你搜</div>
+    <div class="people-row">
+      <button class="people-chip" onclick="selectPeople(1, this)">👤<br>1人</button>
+      <button class="people-chip" onclick="selectPeople(2, this)">👫<br>2人</button>
+      <button class="people-chip" onclick="selectPeople(3, this)">👥<br>3-4人</button>
+      <button class="people-chip" onclick="selectPeople(5, this)">👨‍👩‍👦<br>5人+</button>
+    </div>
+    <button class="next-btn" id="peopleNext" disabled onclick="startSearch()">🔍 开始搜索</button>
+    <button class="back-link" onclick="goToPage(2)">← 返回选餐类</button>
+  </div>
+
+  <!-- ====== 第4页：搜索中 ====== -->
+  <div class="page page-4" id="page4">
+    <div class="search-ring"></div>
+    <div class="search-label">正在搜索附近餐厅</div>
+    <div class="search-hint" id="searchHint">准备获取位置...</div>
+  </div>
+
+  <!-- ====== 第5页：结果 ====== -->
+  <div class="page page-5" id="page5">
+    <div class="result-badge" id="resultBadge"></div>
+    <div class="result-restaurant" id="resultName"></div>
+    <div class="result-rating" id="resultRating" style="display:none;"></div>
+    <div class="result-type" id="resultType"></div>
+    <div class="result-info-row">
+      <div class="result-info-item">
+        <span class="result-info-value" id="resultDist"></span>
+        <span class="result-info-label">距离</span>
+      </div>
+      <div class="result-info-item" id="resultCostItem">
+        <span class="result-info-value" id="resultCost"></span>
+        <span class="result-info-label">人均消费</span>
+      </div>
+      <div class="result-info-item">
+        <span class="result-info-value" id="resultPeopleVal"></span>
+        <span class="result-info-label">用餐人数</span>
+      </div>
+    </div>
+    <div class="result-address" id="resultAddr"></div>
+    <div class="btn-row">
+      <button class="action-btn primary" onclick="retrySearch()">🔄 换一家</button>
+      <button class="action-btn" onclick="openInMaps()">🗺️ 导航去这里</button>
+      <button class="action-btn" onclick="goToPage(1)">🏠 重新开始</button>
+    </div>
+  </div>
+
+  <!-- ====== 第6页：失败/无结果 ====== -->
+  <div class="page page-6" id="page6">
+    <div class="fail-emoji" id="failEmoji">🔍</div>
+    <div class="fail-text" id="failText"></div>
+    <div class="fail-sub" id="failSub"></div>
+    <button class="fail-btn" onclick="openInAMap()">📱 在高德地图中搜索附近餐厅</button>
+    <button class="fail-btn" onclick="openInBaiduMap()">🗺️ 在百度地图中搜索附近餐厅</button>
+    <button class="fail-btn" onclick="openSystemMap()">📍 使用系统地图搜索</button>
+    <div style="margin-top:12px; display:flex; gap:8px; width:100%;">
+      <button class="action-btn" style="flex:1;" onclick="retrySearch()">🔄 重试</button>
+      <button class="action-btn" style="flex:1;" onclick="goToPage(1)">🏠 返回首页</button>
+    </div>
+  </div>
+
+
+</div>
+
+<script>
+// ==================== 状态 ====================
+var AMAP_KEY = 'c3a5f46d98c7924e1401d5b275739e50';
+var mealType = null;
+var peopleCount = null;
+var restaurants = [];
+var chosenRestaurant = null;
+var searchLat = null;
+var searchLon = null;
+var isSearching = false;
+
+// ==================== 页面导航 ====================
+function goToPage(n) {
+  for (var i = 1; i <= 6; i++) {
+    document.getElementById('page' + i).classList.remove('active');
+  }
+  document.getElementById('page' + n).classList.add('active');
+
+  if (n === 1) { mealType = null; peopleCount = null; restaurants = []; chosenRestaurant = null; }
+  if (n === 2) { peopleCount = null; restaurants = []; chosenRestaurant = null; updateDots(1); }
+  if (n === 3) updateDots(2);
+}
+
+function updateDots(step) {
+  var sets = [['d1a','d2a','d3a'], ['d1b','d2b','d3b']];
+  for (var s = 0; s < sets.length; s++) {
+    for (var i = 0; i < 3; i++) {
+      var el = document.getElementById(sets[s][i]);
+      if (!el) continue;
+      el.className = 'step-dot';
+      if (i < step) el.classList.add('done');
+      if (i === step - 1) el.classList.add('current');
+    }
+  }
+}
+
+
+// ==================== 选择 ====================
+function selectMeal(type, el) {
+  mealType = type;
+  var cards = document.querySelectorAll('#page2 .option-card');
+  for (var i = 0; i < cards.length; i++) { cards[i].classList.remove('active'); }
+  el.classList.add('active');
+  document.getElementById('mealNext').disabled = false;
+}
+
+function selectPeople(n, el) {
+  peopleCount = n;
+  var chips = document.querySelectorAll('#page3 .people-chip');
+  for (var i = 0; i < chips.length; i++) { chips[i].classList.remove('active'); }
+  el.classList.add('active');
+  document.getElementById('peopleNext').disabled = false;
+}
+
+// ==================== 开始搜索 ====================
+function startSearch() {
+  if (!mealType || peopleCount === null || isSearching) return;
+
+  isSearching = true;
+  restaurants = [];
+  chosenRestaurant = null;
+
+  goToPage(4);
+  document.getElementById('searchHint').textContent = '正在获取位置...';
+
+  if (!navigator.geolocation) {
+    showFail('浏览器不支持定位', '请使用手机浏览器打开');
+    isSearching = false;
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      searchLat = pos.coords.latitude;
+      searchLon = pos.coords.longitude;
+      document.getElementById('searchHint').textContent = '已定位，正在搜索周边...';
+      queryAMap();
+    },
+    function(err) {
+      var msg = '';
+      if (err.code === 1) msg = '需要位置权限才能搜索附近餐厅。请在浏览器设置中允许定位';
+      else if (err.code === 2) msg = '无法获取GPS信号，请检查定位是否打开';
+      else msg = '定位超时，请重试';
+      showFail('定位失败', msg);
+      isSearching = false;
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 600000 }
+  );
+}
+
+// 高德地图周边搜索（JSONP方式，避免跨域）
+var _amapCallbackName = null;
+
+function queryAMap() {
+  var keywords = '';
+  var types = '050000';
+
+  if (mealType === 'breakfast') {
+    types = '050300|050100|060600';
+    keywords = '早餐|咖啡|面包|早茶|豆浆|包子|粥';
+  } else if (mealType === 'lunch') {
+    types = '050100|050500|050200';
+    keywords = '快餐|简餐|面馆|套餐|盖饭|小吃';
+  } else {
+    types = '050000';
+    keywords = '';
+  }
+
+  var cbName = '_amap_cb_' + Date.now();
+  _amapCallbackName = cbName;
+
+  var url = 'https://restapi.amap.com/v3/place/around' +
+    '?key=' + encodeURIComponent(AMAP_KEY) +
+    '&location=' + searchLon.toFixed(6) + ',' + searchLat.toFixed(6) +
+    '&radius=4000' +
+    '&types=' + types +
+    '&offset=25' +
+    '&page=1' +
+    '&extensions=all' +
+    '&callback=' + cbName;
+
+  if (keywords) url += '&keywords=' + encodeURIComponent(keywords);
+
+  window[cbName] = function(data) {
+    document.body.removeChild(document.getElementById('jsonp_script'));
+    delete window[cbName];
+    if (data.status === '1' && data.pois && data.pois.length > 0) {
+      processPois(data.pois);
+    } else {
+      var errMsg = (data.infocode || '') + ': ' + (data.info || '未知错误');
+      showFail('搜索失败 ' + errMsg, '请检查Key是否正确配置为Web服务类型');
+    }
+    isSearching = false;
+  };
+
+  var script = document.createElement('script');
+  script.id = 'jsonp_script';
+  script.src = url;
+  script.onerror = function() {
+    document.body.removeChild(document.getElementById('jsonp_script'));
+    delete window[cbName];
+    showFail('网络连接失败', '请检查网络连接');
+    isSearching = false;
+  };
+
+  // 超时处理
+  var timeoutId = setTimeout(function() {
+    if (window[cbName]) {
+      document.body.removeChild(document.getElementById('jsonp_script'));
+      delete window[cbName];
+      showFail('请求超时', '网络不稳定，请重试');
+      isSearching = false;
+    }
+  }, 10000);
+
+  var origCb = window[cbName];
+  window[cbName] = function(data) {
+    clearTimeout(timeoutId);
+    origCb(data);
+  };
+
+  document.body.appendChild(script);
+}
+
+// 处理高德返回的 POI 数据
+function processPois(pois) {
+  restaurants = [];
+  for (var i = 0; i < pois.length; i++) {
+    var p = pois[i];
+    if (!p.name) continue;
+
+    var dist = parseInt(p.distance) || 0;
+    var cost = '';
+    if (p.biz_ext && p.biz_ext.cost) cost = p.biz_ext.cost;
+    var rating = '';
+    if (p.biz_ext && p.biz_ext.rating) rating = p.biz_ext.rating;
+
+    restaurants.push({
+      name: p.name,
+      type: p.type || '',
+      address: p.address || '',
+      distance: dist,
+      lat: p.location ? parseFloat(p.location.split(',')[1]) : 0,
+      lon: p.location ? parseFloat(p.location.split(',')[0]) : 0,
+      cost: cost,
+      rating: rating,
+      tel: p.tel || '',
+    });
+  }
+
+  if (restaurants.length === 0) {
+    showFail('没有搜到有效餐厅数据', '请重试');
+    return;
+  }
+
+  pickRandom();
+}
+
+// 随机选一家
+function pickRandom() {
+  if (restaurants.length === 0) return;
+  chosenRestaurant = restaurants[Math.floor(Math.random() * restaurants.length)];
+  showResult();
+}
+
+// ==================== 结果页 ====================
+function showResult() {
+  goToPage(5);
+  var r = chosenRestaurant;
+  var mealLabels = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' };
+  var peopleLabels = { 1: '1人', 2: '2人', 3: '3-4人', 5: '5人+' };
+
+  document.getElementById('resultBadge').textContent = mealLabels[mealType] + ' · ' + peopleLabels[peopleCount];
+
+  var name = r.name;
+  if (name.length > 18) name = name.substring(0, 17) + '…';
+  document.getElementById('resultName').textContent = name;
+
+  // 菜品类型
+  var typeText = r.type ? humanizeType(r.type) : '附近餐厅';
+  document.getElementById('resultType').textContent = typeText;
+
+  // 评分
+  var ratingEl = document.getElementById('resultRating');
+  if (r.rating) {
+    ratingEl.style.display = 'inline-flex';
+    var stars = '';
+    var ratingNum = parseFloat(r.rating);
+    for (var s = 0; s < Math.floor(ratingNum); s++) stars += '⭐';
+    if (ratingNum % 1 >= 0.5) stars += '✨';
+    ratingEl.textContent = stars + ' ' + r.rating;
+  } else {
+    ratingEl.style.display = 'none';
+  }
+
+  document.getElementById('resultDist').textContent = formatDistance(r.distance || 0);
+
+  var costEl = document.getElementById('resultCostItem');
+  if (r.cost) {
+    costEl.style.display = 'flex';
+    document.getElementById('resultCost').textContent = '¥' + r.cost + '/人';
+  } else {
+    costEl.style.display = 'none';
+  }
+
+  document.getElementById('resultPeopleVal').textContent = peopleLabels[peopleCount];
+  document.getElementById('resultAddr').textContent = r.address || '暂无地址信息';
+
+  createSparkles();
+}
+
+// 把高德类型转成人类可读
+function humanizeType(t) {
+  if (!t) return '餐厅';
+  var parts = t.split(';');
+  var last = parts[parts.length - 1];
+  if (!last) return '餐厅';
+  // 常见映射
+  var map = {
+    '中餐厅': '中餐', '西餐厅': '西餐', '咖啡厅': '咖啡', '快餐厅': '快餐',
+    '火锅': '火锅', '烧烤': '烧烤', '日本料理': '日料', '韩国料理': '韩餐',
+    '面包甜点': '面包甜点', '茶餐厅': '茶餐厅', '小吃快餐': '小吃',
+  };
+  return map[last] || last;
+}
+
+// ==================== 失败页 ====================
+function showFail(text, sub) {
+  goToPage(6);
+  document.getElementById('failText').textContent = text;
+  document.getElementById('failSub').textContent = sub;
+}
+
+// ==================== 操作 ====================
+function retrySearch() {
+  if (restaurants.length > 1) {
+    var others = [];
+    for (var i = 0; i < restaurants.length; i++) {
+      if (restaurants[i].name !== (chosenRestaurant && chosenRestaurant.name)) {
+        others.push(restaurants[i]);
+      }
+    }
+    if (others.length > 0) {
+      chosenRestaurant = others[Math.floor(Math.random() * others.length)];
+      showResult();
+      return;
+    }
+  }
+  // 没有缓存则重新搜索
+  startSearch();
+}
+
+function openInMaps() {
+  if (!chosenRestaurant) return;
+  var name = encodeURIComponent(chosenRestaurant.name);
+  var lat = chosenRestaurant.lat;
+  var lon = chosenRestaurant.lon;
+  // 优先高德
+  window.open('https://uri.amap.com/marker?position=' + lon + ',' + lat + '&name=' + name, '_blank');
+  setTimeout(function() {
+    window.open('https://uri.amap.com/navigation?to=' + lon + ',' + lat + ',1&mode=car', '_blank');
+  }, 300);
+}
+
+function openInAMap() {
+  window.open('https://uri.amap.com/search?keyword=餐厅&nearby=yes', '_blank');
+}
+function openInBaiduMap() {
+  window.open('https://map.baidu.com/search/餐厅', '_blank');
+}
+function openSystemMap() {
+  window.open('geo:0,0?q=餐厅', '_blank');
+}
+
+// ==================== 工具 ====================
+function formatDistance(m) {
+  if (m < 1000) return Math.round(m) + 'm';
+  return (m / 1000).toFixed(1) + 'km';
+}
+
+function createSparkles() {
+  var emojis = ['✨', '🌟', '💫', '🍽️', '🔥', '😋', '🎉', '📍'];
+  for (var i = 0; i < 14; i++) {
+    (function(delay) {
+      setTimeout(function() {
+        var s = document.createElement('span');
+        s.className = 'sparkle';
+        s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        s.style.left = (10 + Math.random() * 80) + '%';
+        s.style.top  = (10 + Math.random() * 60) + '%';
+        s.style.setProperty('--dx', (Math.random() - 0.5) * 260 + 'px');
+        s.style.setProperty('--dy', -(60 + Math.random() * 160) + 'px');
+        s.style.setProperty('--rot', (Math.random() - 0.5) * 360 + 'deg');
+        s.style.animationDuration = (0.7 + Math.random() * 1) + 's';
+        document.body.appendChild(s);
+        setTimeout(function() { s.remove(); }, 2000);
+      }, delay);
+    })(i * 50);
+  }
+}
+
+</script>
+
+</body>
+</html>
